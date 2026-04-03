@@ -66,6 +66,97 @@ const swaggerDefinition = {
                     },
                 },
             },
+            ErrorResponse: {
+                type: "object",
+                properties: {
+                    success: { type: "boolean", example: false },
+                    message: { type: "string" },
+                    error: { type: "string" },
+                },
+            },
+        },
+        responses: {
+            UnauthorizedError: {
+                description:
+                    "Authentication token is missing, invalid, or expired",
+                content: {
+                    "application/json": {
+                        schema: { $ref: "#/components/schemas/ErrorResponse" },
+                        examples: {
+                            missingToken: {
+                                value: {
+                                    success: false,
+                                    message: "Authentication token is required",
+                                    error: "Authentication token is required",
+                                },
+                            },
+                            invalidToken: {
+                                value: {
+                                    success: false,
+                                    message: "Invalid or expired token",
+                                    error: "Invalid or expired token",
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+            ForbiddenError: {
+                description:
+                    "The authenticated user does not have permission to perform this action",
+                content: {
+                    "application/json": {
+                        schema: { $ref: "#/components/schemas/ErrorResponse" },
+                        example: {
+                            success: false,
+                            message:
+                                "You do not have permission to perform this action",
+                            error: "You do not have permission to perform this action",
+                        },
+                    },
+                },
+            },
+            ValidationError: {
+                description:
+                    "Validation failed for the request payload or parameters",
+                content: {
+                    "application/json": {
+                        schema: { $ref: "#/components/schemas/ErrorResponse" },
+                        example: {
+                            success: false,
+                            message: "Validation failed",
+                            error: "Valid email is required",
+                        },
+                    },
+                },
+            },
+            ConflictError: {
+                description:
+                    "A resource with the same unique value already exists",
+                content: {
+                    "application/json": {
+                        schema: { $ref: "#/components/schemas/ErrorResponse" },
+                        example: {
+                            success: false,
+                            message: "Duplicate resource",
+                            error: "A record with the same unique value already exists",
+                        },
+                    },
+                },
+            },
+            NotFoundError: {
+                description: "Requested resource was not found",
+                content: {
+                    "application/json": {
+                        schema: { $ref: "#/components/schemas/ErrorResponse" },
+                        example: {
+                            success: false,
+                            message: "Resource not found",
+                            error: "Requested record does not exist",
+                        },
+                    },
+                },
+            },
         },
     },
     security: [{ bearerAuth: [] }],
@@ -91,7 +182,11 @@ const swaggerDefinition = {
                         },
                     },
                 },
-                responses: { 201: { description: "User created" } },
+                responses: {
+                    201: { description: "User created" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    409: { $ref: "#/components/responses/ConflictError" },
+                },
             },
         },
         "/api/auth/login": {
@@ -114,18 +209,27 @@ const swaggerDefinition = {
                         },
                     },
                 },
-                responses: { 200: { description: "Authenticated" } },
+                responses: {
+                    200: { description: "Authenticated" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                },
             },
         },
         "/api/users": {
             get: {
                 tags: ["Users"],
                 summary: "List users",
-                responses: { 200: { description: "Users returned" } },
+                responses: {
+                    200: { description: "Users returned" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                },
             },
             post: {
                 tags: ["Users"],
                 summary: "Create user as admin",
+                security: [{ bearerAuth: [] }],
                 requestBody: {
                     required: true,
                     content: {
@@ -146,13 +250,20 @@ const swaggerDefinition = {
                         },
                     },
                 },
-                responses: { 201: { description: "User created" } },
+                responses: {
+                    201: { description: "User created" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                    409: { $ref: "#/components/responses/ConflictError" },
+                },
             },
         },
         "/api/users/{id}/role": {
             patch: {
                 tags: ["Users"],
                 summary: "Update user role",
+                security: [{ bearerAuth: [] }],
                 parameters: [
                     {
                         name: "id",
@@ -173,13 +284,20 @@ const swaggerDefinition = {
                         },
                     },
                 },
-                responses: { 200: { description: "Role updated" } },
+                responses: {
+                    200: { description: "Role updated" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                    404: { $ref: "#/components/responses/NotFoundError" },
+                },
             },
         },
         "/api/users/{id}/status": {
             patch: {
                 tags: ["Users"],
                 summary: "Activate or deactivate user",
+                security: [{ bearerAuth: [] }],
                 parameters: [
                     {
                         name: "id",
@@ -200,13 +318,20 @@ const swaggerDefinition = {
                         },
                     },
                 },
-                responses: { 200: { description: "Status updated" } },
+                responses: {
+                    200: { description: "Status updated" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                    404: { $ref: "#/components/responses/NotFoundError" },
+                },
             },
         },
         "/api/records": {
             get: {
                 tags: ["Records"],
                 summary: "Get financial records",
+                security: [{ bearerAuth: [] }],
                 parameters: [
                     { name: "page", in: "query", schema: { type: "integer" } },
                     { name: "limit", in: "query", schema: { type: "integer" } },
@@ -227,11 +352,17 @@ const swaggerDefinition = {
                         schema: { type: "string", format: "date" },
                     },
                 ],
-                responses: { 200: { description: "Records returned" } },
+                responses: {
+                    200: { description: "Records returned" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                },
             },
             post: {
                 tags: ["Records"],
                 summary: "Create record",
+                security: [{ bearerAuth: [] }],
                 requestBody: {
                     required: true,
                     content: {
@@ -256,13 +387,19 @@ const swaggerDefinition = {
                         },
                     },
                 },
-                responses: { 201: { description: "Record created" } },
+                responses: {
+                    201: { description: "Record created" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                },
             },
         },
         "/api/records/{id}": {
             patch: {
                 tags: ["Records"],
                 summary: "Update record",
+                security: [{ bearerAuth: [] }],
                 parameters: [
                     {
                         name: "id",
@@ -279,11 +416,18 @@ const swaggerDefinition = {
                         },
                     },
                 },
-                responses: { 200: { description: "Record updated" } },
+                responses: {
+                    200: { description: "Record updated" },
+                    400: { $ref: "#/components/responses/ValidationError" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                    404: { $ref: "#/components/responses/NotFoundError" },
+                },
             },
             delete: {
                 tags: ["Records"],
                 summary: "Soft delete record",
+                security: [{ bearerAuth: [] }],
                 parameters: [
                     {
                         name: "id",
@@ -292,15 +436,23 @@ const swaggerDefinition = {
                         schema: { type: "string" },
                     },
                 ],
-                responses: { 200: { description: "Record deleted" } },
+                responses: {
+                    200: { description: "Record deleted" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
+                    404: { $ref: "#/components/responses/NotFoundError" },
+                },
             },
         },
         "/api/dashboard": {
             get: {
                 tags: ["Dashboard"],
                 summary: "Get dashboard summary",
+                security: [{ bearerAuth: [] }],
                 responses: {
                     200: { description: "Dashboard summary returned" },
+                    401: { $ref: "#/components/responses/UnauthorizedError" },
+                    403: { $ref: "#/components/responses/ForbiddenError" },
                 },
             },
         },
